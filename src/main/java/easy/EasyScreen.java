@@ -4,21 +4,23 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.LoreComponent;
+import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
 
-/** Wszystko dzieje się tylko w tym oknie: zero pakietów do serwera, prawdziwy ekwipunek bez zmian. */
+/** Menu jak skrzynka. Przedmioty trafiają do ekwipunku tylko po stronie klienta. */
 public class EasyScreen extends Screen {
-    private static final List<ItemStack> EVENTOWKI = new ArrayList<>();
-    private static final ItemStack[] EQ = new ItemStack[27];
-    private static ItemStack wlozony = ItemStack.EMPTY;
-    private boolean kowadlo = false;
+    private static final List<ItemStack> ITEMY = new ArrayList<>();
+    private static final Identifier SKRZYNKA = Identifier.ofVanilla("textures/gui/container/generic_54.png");
 
     static {
         add(Items.TOTEM_OF_UNDYING, "Totem ułaskawienia", Formatting.GREEN, "Trzymany w ręce chroni", "przedmioty po śmierci.");
@@ -51,99 +53,99 @@ public class EasyScreen extends Screen {
         add(Items.SUGAR_CANE, "Lizak", Formatting.LIGHT_PURPLE, "Słodka eventówka.");
         add(Items.DEAD_BUSH, "Rózga", Formatting.GRAY, "Dla niegrzecznych.");
         add(Items.EGG, "Lewe jajko", Formatting.YELLOW, "Tajemnicze jajko.");
-        for (int i = 0; i < EQ.length; i++) EQ[i] = ItemStack.EMPTY;
     }
 
-    private static void add(Item item, String name, Formatting color, String... lore) {
+    /** Nazwa z gradientem od jasnego do podstawowego koloru. */
+    static Text gradient(String name, int rgb) {
+        MutableText out = Text.empty();
+        for (int i = 0; i < name.length(); i++) {
+            float t = 0.55f * (1 - (float) i / Math.max(1, name.length() - 1));
+            int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+            int c = ((int) (r + (255 - r) * t) << 16) | ((int) (g + (255 - g) * t) << 8) | (int) (b + (255 - b) * t);
+            out.append(Text.literal(String.valueOf(name.charAt(i))).styled(s -> s.withColor(c).withBold(true).withItalic(false)));
+        }
+        return out;
+    }
+
+    private static Text linia(String text, Formatting color) {
+        return Text.literal(text).styled(s -> s.withColor(color).withItalic(false));
+    }
+
+    static ItemStack zrob(Item item, String name, Formatting color, String... opis) {
         ItemStack s = new ItemStack(item);
-        s.set(DataComponentTypes.CUSTOM_NAME, Text.literal(name).styled(st -> st.withColor(color).withBold(true).withItalic(false)));
-        List<Text> lines = new ArrayList<>();
-        for (String l : lore) lines.add(Text.literal(l).styled(st -> st.withColor(Formatting.GRAY).withItalic(false)));
-        lines.add(Text.literal("Przedmiot eventowy (fake)").styled(st -> st.withColor(Formatting.DARK_GRAY).withItalic(false)));
-        s.set(DataComponentTypes.LORE, new LoreComponent(lines));
+        int rgb = color.getColorValue();
+        s.set(DataComponentTypes.CUSTOM_NAME, gradient(name, rgb));
+        List<Text> lore = new ArrayList<>();
+        lore.add(Text.empty());
+        for (String l : opis) lore.add(Text.empty().append(linia("» ", color)).append(linia(l, Formatting.GRAY)));
+        lore.add(Text.empty());
+        lore.add(linia("fake", Formatting.DARK_GRAY));
+        s.set(DataComponentTypes.LORE, new LoreComponent(lore));
         s.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
-        EVENTOWKI.add(s);
-    }
-
-    public EasyScreen() { super(Text.literal("EasyKopiowanie")); }
-
-    @Override
-    protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal(kowadlo ? "WRÓĆ DO EVENTÓWEK" : "NADAJ KOWADŁO"), b -> {
-            kowadlo = !kowadlo;
-            clearAndInit();
-        }).dimensions(width / 2 - 80, height / 2 + 75, 160, 20).build());
-    }
-
-    private int gx(int i) { return width / 2 - 90 + (i % 9) * 20; }
-    private int gy(int i) { return height / 2 + (kowadlo ? 0 : -50) + (i / 9) * 20; }
-
-    private boolean over(double mx, double my, int x, int y) {
-        return mx >= x && mx < x + 18 && my >= y && my < y + 18;
-    }
-
-    private void slot(DrawContext c, ItemStack s, int x, int y, int mx, int my) {
-        c.fill(x, y, x + 18, y + 18, over(mx, my, x, y) ? 0xFFAAAAAA : 0xFF555555);
-        c.drawItem(s, x + 1, y + 1);
-        c.drawStackOverlay(textRenderer, s, x + 1, y + 1);
-    }
-
-    private ItemStack wynik() {
-        if (wlozony.isEmpty()) return ItemStack.EMPTY;
-        ItemStack s = wlozony.copy();
-        s.setCount(Math.min(64, wlozony.getCount() * 2));
+        NbtCompound nbt = new NbtCompound();
+        nbt.putBoolean("easyfake", true);
+        s.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
         return s;
+    }
+
+    private static void add(Item item, String name, Formatting color, String... opis) {
+        ITEMY.add(zrob(item, name, color, opis));
+    }
+
+    static boolean jestFake(ItemStack s) {
+        NbtComponent c = s.get(DataComponentTypes.CUSTOM_DATA);
+        return c != null && c.copyNbt().getBoolean("easyfake");
+    }
+
+    private static final ItemStack NADAJ = zrob(Items.ANVIL, "NADAJ KOWADŁO", Formatting.GOLD, "Kliknij, aby dostać Kowadło.");
+
+    public EasyScreen() { super(Text.literal("Eventówki")); }
+
+    private int left() { return width / 2 - 88; }
+    private int top() { return height / 2 - 70; }
+
+    private int indexAt(double mx, double my) {
+        for (int i = 0; i < 45; i++) {
+            int x = left() + 8 + i % 9 * 18, y = top() + 18 + i / 9 * 18;
+            if (mx >= x && mx < x + 16 && my >= y && my < y + 16) return i;
+        }
+        return -1;
+    }
+
+    private ItemStack at(int i) {
+        if (i >= 0 && i < ITEMY.size()) return ITEMY.get(i);
+        return i == 40 ? NADAJ : ItemStack.EMPTY;
     }
 
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         super.render(c, mx, my, delta);
-        c.drawCenteredTextWithShadow(textRenderer, kowadlo ? "Kowadło kopiujące" : "Eventówki (kliknij, aby wziąć)",
-                width / 2, height / 2 - 70, 0xFFFFFF);
-        ItemStack hover = ItemStack.EMPTY;
-        int n = kowadlo ? EQ.length : EVENTOWKI.size();
-        for (int i = 0; i < n; i++) {
-            ItemStack s = kowadlo ? EQ[i] : EVENTOWKI.get(i);
-            slot(c, s, gx(i), gy(i), mx, my);
-            if (over(mx, my, gx(i), gy(i))) hover = s;
-        }
-        if (kowadlo) {
-            int y = height / 2 - 40;
-            slot(c, wlozony, width / 2 - 40, y, mx, my);
-            c.drawCenteredTextWithShadow(textRenderer, "->", width / 2, y + 5, 0xFFFFFF);
-            slot(c, wynik(), width / 2 + 22, y, mx, my);
-            if (over(mx, my, width / 2 - 40, y)) hover = wlozony;
-            if (over(mx, my, width / 2 + 22, y)) hover = wynik();
-        }
-        if (!hover.isEmpty()) c.drawItemTooltip(textRenderer, hover, mx, my);
+        c.drawTexture(RenderLayer::getGuiTextured, SKRZYNKA, left(), top(), 0f, 0f, 176, 107, 256, 256);
+        c.drawTexture(RenderLayer::getGuiTextured, SKRZYNKA, left(), top() + 107, 0f, 215f, 176, 7, 256, 256);
+        c.drawText(textRenderer, title, left() + 8, top() + 6, 0x404040, false);
+        for (int i = 0; i < 45; i++) c.drawItem(at(i), left() + 8 + i % 9 * 18, top() + 18 + i / 9 * 18);
+        int i = indexAt(mx, my);
+        if (i >= 0 && !at(i).isEmpty()) c.drawItemTooltip(textRenderer, at(i), mx, my);
     }
 
-    /** Dodaje do fake ekwipunku; zwraca false, gdy brak miejsca. */
-    private boolean daj(ItemStack s) {
-        for (int i = 0; i < EQ.length; i++)
-            if (EQ[i].isEmpty()) { EQ[i] = s; return true; }
-        return false;
+    static boolean daj(net.minecraft.client.MinecraftClient client, ItemStack s) {
+        int slot = client.player.getInventory().getEmptySlot();
+        if (slot < 0) return false;
+        client.player.getInventory().setStack(slot, s);
+        return true;
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        int n = kowadlo ? EQ.length : EVENTOWKI.size();
-        for (int i = 0; i < n; i++) {
-            if (!over(mx, my, gx(i), gy(i))) continue;
-            if (!kowadlo) daj(EVENTOWKI.get(i).copy());
-            else if (!EQ[i].isEmpty()) {
-                ItemStack stary = wlozony;
-                wlozony = EQ[i];
-                EQ[i] = stary;
-            }
-            return true;
+        ItemStack s = at(indexAt(mx, my));
+        if (s.isEmpty()) return false;
+        if (s == NADAJ) {
+            daj(client, zrob(Items.ANVIL, "Kowadło", Formatting.YELLOW, "Kliknij PPM, aby otworzyć."));
+            close();
+        } else {
+            daj(client, s.copy());
         }
-        if (kowadlo && !wlozony.isEmpty()) {
-            int y = height / 2 - 40;
-            if (over(mx, my, width / 2 + 22, y) && daj(wynik())) { wlozony = ItemStack.EMPTY; return true; }
-            if (over(mx, my, width / 2 - 40, y) && daj(wlozony)) { wlozony = ItemStack.EMPTY; return true; }
-        }
-        return super.mouseClicked(mx, my, button);
+        return true;
     }
 
     @Override
