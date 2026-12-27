@@ -154,7 +154,7 @@ public class EasyScreen extends Screen {
 
     private static final ItemStack NADAJ = zrob(Items.ANVIL, "NADAJ KOWADŁO", Formatting.GOLD, "Kliknij, aby dostać Kowadło.");
 
-    public EasyScreen() { super(Text.literal("Eventówki")); }
+    public EasyScreen() { super(Text.literal("Eventówki v4")); }
 
     private int left() { return width / 2 - 88; }
     private int top() { return height / 2 - 70; }
@@ -195,7 +195,7 @@ public class EasyScreen extends Screen {
         ItemStack s = at(indexAt(mx, my));
         if (s.isEmpty()) return false;
         if (s == NADAJ) {
-            daj(client, zrob(Items.ANVIL, "Kowadło", Formatting.YELLOW, "Kliknij PPM, aby otworzyć."));
+            daj(client, zrob(Items.ANVIL, "Kowadło", Formatting.YELLOW, "Postaw i kliknij PPM."));
             close();
         } else {
             daj(client, s.copy());
