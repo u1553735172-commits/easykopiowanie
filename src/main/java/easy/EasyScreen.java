@@ -1,11 +1,14 @@
 package easy;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.CustomModelDataComponent;
 import net.minecraft.component.type.LoreComponent;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.Item;
@@ -22,37 +25,85 @@ public class EasyScreen extends Screen {
     private static final List<ItemStack> ITEMY = new ArrayList<>();
     private static final Identifier SKRZYNKA = Identifier.ofVanilla("textures/gui/container/generic_54.png");
 
+    // numery modeli z paczki tekstur anarchii
+    private static final Map<String, Integer> M = new HashMap<>();
+
     static {
+        M.put("Totem ułaskawienia", 1);
+        M.put("Excalibur", 5);
+        M.put("Korona Anarchii", 1);
+        M.put("Piekielny miecz", 666);
+        M.put("Smoczy miecz", 1);
+        M.put("Siekiera Grincha", 1);
+        M.put("Kosa", 1);
+        M.put("Róg Jednorożca", 1);
+        M.put("Wędka surferka", 1);
+        M.put("Różdżka iluzjonisty", 2);
+        M.put("Trójząb Posejdona", 2);
+        M.put("Kostka Rubika", 1);
+        M.put("Dynamit", 523);
+        M.put("Bombarda maxima", 1);
+        M.put("Spleśniała kanapka", 53);
+        M.put("Marchewkowy miecz", 1);
+        M.put("Marchewkowa kusza", 1);
+        M.put("Zajęczy miecz", 2);
+        M.put("Łuk kupidyna", 1);
+        M.put("Róża Kupidyna", 1);
+        M.put("Sakiewka dropu", 1);
+        M.put("Wampirze jabłko", 1);
+        M.put("Arcus Magnus", 5324);
+        M.put("Parawan", 1);
+        M.put("Lizak", 1);
+        M.put("Księga: Ułaskawienie", 24);
+        M.put("Boski topór", 3462232);
+        M.put("Łopata Grincha", 4572321);
+        M.put("Cukierek", 1);
+        M.put("Wata cukrowa", 1);
+        M.put("Piernik", 346521);
+        M.put("Śnieżka", 1);
+        M.put("Turbo trap", 50);
+        M.put("Turbo domek", 51);
+        M.put("Magnes", 20260601);
         add(Items.TOTEM_OF_UNDYING, "Totem ułaskawienia", Formatting.GREEN, "Trzymany w ręce chroni", "przedmioty po śmierci.");
         add(Items.NETHERITE_SWORD, "Excalibur", Formatting.BLUE, "Ostrość VI, Zaklęty ogień II", "Każde zabójstwo wzmacnia miecz.");
         add(Items.GOLDEN_HELMET, "Korona Anarchii", Formatting.GOLD, "Po założeniu: Szybkość II,", "Siła II, Odporność III.");
         add(Items.NETHERITE_SWORD, "Piekielny miecz", Formatting.RED, "Miecz prosto z piekła.");
         add(Items.NETHERITE_SWORD, "Smoczy miecz", Formatting.DARK_PURPLE, "Ostrze o smoczej mocy.");
         add(Items.SHIELD, "Piekielna tarcza", Formatting.RED, "Tarcza z samego Netheru.");
-        add(Items.NETHERITE_AXE, "Siekiera Grincha", Formatting.DARK_GREEN, "Świąteczna siekiera Grincha.");
+        add(Items.GOLDEN_AXE, "Siekiera Grincha", Formatting.DARK_GREEN, "Świąteczna siekiera Grincha.");
         add(Items.NETHERITE_HOE, "Kosa", Formatting.GRAY, "Zbiera krwawe żniwo.");
         add(Items.GOAT_HORN, "Róg Jednorożca", Formatting.LIGHT_PURPLE, "Przywołuje jednorożca.");
         add(Items.FISHING_ROD, "Wędka surferka", Formatting.AQUA, "Złap falę!");
-        add(Items.BLAZE_ROD, "Różdżka iluzjonisty", Formatting.LIGHT_PURPLE, "Myli przeciwników iluzją.");
+        add(Items.GOLDEN_AXE, "Różdżka iluzjonisty", Formatting.LIGHT_PURPLE, "Myli przeciwników iluzją.");
         add(Items.TRIDENT, "Trójząb Posejdona", Formatting.AQUA, "Po rzucie uderza piorun.");
-        add(Items.PLAYER_HEAD, "Kostka Rubika", Formatting.YELLOW, "Uderz gracza, aby pomieszać", "jego ekwipunek.");
-        add(Items.TNT, "Dynamit", Formatting.RED, "PPM: niszczy bedrock.");
+        add(Items.HEART_OF_THE_SEA, "Kostka Rubika", Formatting.YELLOW, "Uderz gracza, aby pomieszać", "jego ekwipunek.");
+        add(Items.RED_CANDLE, "Dynamit", Formatting.RED, "PPM: niszczy bedrock.");
         add(Items.FIRE_CHARGE, "Bombarda maxima", Formatting.GOLD, "Potężna eksplozja.");
         add(Items.REDSTONE, "Krew wampira", Formatting.DARK_RED, "PPM: odnawia całe zdrowie.");
-        add(Items.BREAD, "Spleśniała kanapka", Formatting.DARK_GREEN, "Uderzenie zaraża przeciwnika.");
+        add(Items.POISONOUS_POTATO, "Spleśniała kanapka", Formatting.DARK_GREEN, "Uderzenie zaraża przeciwnika.");
         add(Items.GOLDEN_SWORD, "Marchewkowy miecz", Formatting.GOLD, "Ostra jak marchewka.");
         add(Items.CROSSBOW, "Marchewkowa kusza", Formatting.GOLD, "Wielkanocna kusza.");
         add(Items.IRON_SWORD, "Zajęczy miecz", Formatting.WHITE, "Skoczny jak zając.");
         add(Items.BOW, "Łuk kupidyna", Formatting.LIGHT_PURPLE, "Strzała prosto w serce.");
         add(Items.POPPY, "Róża Kupidyna", Formatting.RED, "Walentynkowa pamiątka.");
         add(Items.STICK, "Zatruty ołówek", Formatting.DARK_GREEN, "Lepiej go nie gryźć.");
-        add(Items.BUNDLE, "Sakiewka dropu", Formatting.YELLOW, "Skrywa łupy.");
-        add(Items.APPLE, "Wampirze jabłko", Formatting.DARK_RED, "Smakuje krwią.");
+        add(Items.RABBIT_FOOT, "Sakiewka dropu", Formatting.YELLOW, "Skrywa łupy.");
+        add(Items.ENCHANTED_GOLDEN_APPLE, "Wampirze jabłko", Formatting.DARK_RED, "Smakuje krwią.");
         add(Items.BOW, "Arcus Magnus", Formatting.DARK_AQUA, "Wielki łuk.");
-        add(Items.PAINTING, "Parawan", Formatting.AQUA, "Osłona plażowicza.");
-        add(Items.SUGAR_CANE, "Lizak", Formatting.LIGHT_PURPLE, "Słodka eventówka.");
+        add(Items.FEATHER, "Parawan", Formatting.AQUA, "Osłona plażowicza.");
+        add(Items.ALLIUM, "Lizak", Formatting.LIGHT_PURPLE, "Słodka eventówka.");
         add(Items.DEAD_BUSH, "Rózga", Formatting.GRAY, "Dla niegrzecznych.");
         add(Items.EGG, "Lewe jajko", Formatting.YELLOW, "Tajemnicze jajko.");
+        add(Items.ENCHANTED_BOOK, "Księga: Ułaskawienie", Formatting.GREEN, "Przedmiot eventowy.");
+        add(Items.IRON_AXE, "Boski topór", Formatting.GOLD, "Przedmiot eventowy.");
+        add(Items.DIAMOND_SHOVEL, "Łopata Grincha", Formatting.DARK_GREEN, "Przedmiot eventowy.");
+        add(Items.SUGAR, "Cukierek", Formatting.LIGHT_PURPLE, "Przedmiot eventowy.");
+        add(Items.PINK_DYE, "Wata cukrowa", Formatting.LIGHT_PURPLE, "Przedmiot eventowy.");
+        add(Items.COOKIE, "Piernik", Formatting.GOLD, "Przedmiot eventowy.");
+        add(Items.SNOWBALL, "Śnieżka", Formatting.AQUA, "Przedmiot eventowy.");
+        add(Items.EGG, "Turbo trap", Formatting.GREEN, "Przedmiot eventowy.");
+        add(Items.EGG, "Turbo domek", Formatting.YELLOW, "Przedmiot eventowy.");
+        add(Items.HEAVY_CORE, "Magnes", Formatting.RED, "Przedmiot eventowy.");
     }
 
     /** Nazwa z gradientem od jasnego do podstawowego koloru. */
@@ -81,7 +132,7 @@ public class EasyScreen extends Screen {
         lore.add(Text.empty());
         lore.add(linia("fake", Formatting.DARK_GRAY));
         s.set(DataComponentTypes.LORE, new LoreComponent(lore));
-        s.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        s.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, false);
         NbtCompound nbt = new NbtCompound();
         nbt.putBoolean("easyfake", true);
         s.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
@@ -89,7 +140,11 @@ public class EasyScreen extends Screen {
     }
 
     private static void add(Item item, String name, Formatting color, String... opis) {
-        ITEMY.add(zrob(item, name, color, opis));
+        ItemStack s = zrob(item, name, color, opis);
+        Integer m = M.get(name);
+        if (m != null) s.set(DataComponentTypes.CUSTOM_MODEL_DATA,
+                new CustomModelDataComponent(List.of((float) m), List.of(), List.of(), List.of()));
+        ITEMY.add(s);
     }
 
     static boolean jestFake(ItemStack s) {

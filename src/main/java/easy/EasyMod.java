@@ -25,7 +25,9 @@ public class EasyMod implements ClientModInitializer {
     }
 
     private static ActionResult kowadlo(boolean klient, ItemStack stack) {
-        if (!klient || !stack.isOf(Items.ANVIL) || !EasyScreen.jestFake(stack)) return ActionResult.PASS;
+        if (!klient || !EasyScreen.jestFake(stack)) return ActionResult.PASS;
+        // inne fake przedmioty: blokujemy użycie, żeby nic nie szło do serwera
+        if (!stack.isOf(Items.ANVIL)) return ActionResult.FAIL;
         MinecraftClient mc = MinecraftClient.getInstance();
         mc.send(() -> mc.setScreen(new AnvilScreen()));
         return ActionResult.FAIL;
